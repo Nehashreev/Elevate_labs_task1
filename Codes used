@@ -1,0 +1,219 @@
+# Python Code Documentation – Netflix Data Cleaning
+
+**Project:** Netflix Movies and TV Shows Dataset  
+**Library:** Pandas, NumPy, Matplotlib  
+**Notebook:** `data_cleaning.ipynb`
+
+## 1. Importing Libraries and Loading Dataset
+
+| Code | Purpose | Where Used |
+|---|---|---|
+| `import pandas as pd` | Imports Pandas for data manipulation and analysis. | Beginning of notebook |
+| `import numpy as np` | Imports NumPy for numerical operations. | Beginning of notebook |
+| `import matplotlib.pyplot as plt` | Imports Matplotlib for data visualization. | Beginning of notebook |
+| `df = pd.read_csv("../dataset/netflix_titles.csv")` | Loads the original CSV dataset into a DataFrame. | Dataset loading |
+| `df_clean = df.copy()` | Creates a separate copy to perform cleaning without changing the original dataset. | Before data cleaning |
+
+## 2. Initial Data Inspection
+
+| Code | Purpose | Where Used |
+|---|---|---|
+| `df.head()` | Displays the first five records. | Initial inspection |
+| `df.shape` | Displays the number of rows and columns. | Dataset overview |
+| `df.columns` | Displays all column names. | Header inspection |
+| `df.info()` | Provides information about columns, data types, and non-null counts. | Initial inspection |
+| `df.dtypes` | Displays the data type of each column. | Data type inspection |
+| `df.isnull().sum()` | Counts missing values in each column. | Missing-value identification |
+| `df.duplicated().sum()` | Counts completely duplicated rows. | Duplicate checking |
+| `df["show_id"].duplicated().sum()` | Checks for duplicate IDs. | Unique identifier validation |
+
+## 3. Handling Missing Values
+
+| Code | Purpose | Where Used |
+|---|---|---|
+| `df_clean["director"] = df_clean["director"].fillna("Unknown")` | Replaces missing director values with Unknown. | Missing-value treatment |
+| `df_clean["country"] = df_clean["country"].fillna("Unknown")` | Replaces missing country values with Unknown. | Missing-value treatment |
+| `df_clean["cast"] = df_clean["cast"].fillna("Unknown")` | Replaces missing cast values with Unknown. | Missing-value treatment |
+| `df_clean["rating"] = df_clean["rating"].fillna("Unknown")` | Replaces missing rating values with Unknown. | Missing-value treatment |
+| `df_clean["duration"] = df_clean["duration"].fillna("Unknown")` | Replaces missing duration values with Unknown. | Missing-value treatment |
+| `df_clean["duration"].isnull().sum()` | Checks the number of missing duration values. | Verification |
+| `df_clean.isnull().sum()` | Checks remaining missing values across all columns. | Final missing-value audit |
+
+## 4. Removing and Checking Duplicates
+
+| Code | Purpose | Where Used |
+|---|---|---|
+| `df_clean.duplicated().sum()` | Checks for duplicate rows. | Duplicate validation |
+| `df_clean["show_id"].duplicated().sum()` | Checks whether show IDs are repeated. | ID validation |
+
+**Result:** No duplicate rows or duplicate show IDs were found. Therefore, no records were deleted.
+
+## 5. Text Cleaning and Standardization
+
+| Code | Purpose | Where Used |
+|---|---|---|
+| `df_clean["type"].unique()` | Identifies unique content types. | Text inspection |
+| `df_clean["type"].value_counts()` | Counts Movies and TV Shows. | Category analysis |
+| `df_clean["type"] = df_clean["type"].str.strip()` | Removes leading and trailing spaces from content type. | Text standardization |
+| `df_clean["title"].str.strip()` | Removes unwanted spaces around titles. | Title cleaning |
+| `df_clean["title"].astype("string").str.strip().ne(df_clean["title"].astype("string")).sum()` | Counts titles containing unwanted leading or trailing spaces. | Text validation |
+| `df_clean["duration_unit"].replace("Season", "Seasons")` | Standardizes Season and Seasons into one category. | Duration standardization |
+
+### Checking multiple text columns
+
+```python
+text_columns = ["title", "director", "cast", "country",
+                "rating", "listed_in", "description"]
+
+for col in text_columns:
+    print(f"\n{col}:")
+    print(df_clean[col].head(5).tolist())
+```
+
+**Purpose:** Inspects sample values from multiple text columns to identify formatting inconsistencies.
+
+### Checking unwanted spaces
+
+```python
+for col in text_columns:
+    print(col, df_clean[col].astype("string").str.strip().ne(
+        df_clean[col].astype("string")
+    ).sum())
+```
+
+**Purpose:** Identifies the number of entries containing leading or trailing spaces in each text column.
+
+## 6. Date Conversion and Extraction
+
+| Code | Purpose | Where Used |
+|---|---|---|
+| `pd.to_datetime(df_clean["date_added"], errors="coerce")` | Converts date strings into datetime format; invalid values become NaT. | Date cleaning |
+| `df_clean["date_added"].dt.year` | Extracts the year from the date. | Feature creation |
+| `df_clean["date_added"].dt.month` | Extracts the month from the date. | Feature creation |
+| `df_clean["date_added"].isnull().sum()` | Counts missing or invalid dates after conversion. | Date validation |
+
+### Creating additional date columns
+
+```python
+df_clean["year_added"] = df_clean["date_added"].dt.year
+df_clean["month_added"] = df_clean["date_added"].dt.month
+```
+
+**Purpose:** Creates year and month columns to support time-based analysis.
+
+## 7. Duration Column Transformation
+
+The original duration column contained mixed formats, such as `90 min` and `2 Seasons`.
+
+### Checking duration values
+
+| Code | Purpose |
+|---|---|
+| `df_clean["duration"].unique()` | Displays unique duration values. |
+| `df_clean["duration"].value_counts().head(10)` | Displays the ten most frequent duration entries. |
+| `df_clean["duration"].isnull().sum()` | Counts missing duration values. |
+
+### Extracting numerical duration
+
+```python
+df_clean["duration_value"] = df_clean["duration"].str.extract(r"(\d+)").astype("Int64")
+```
+
+**Purpose:** Extracts the numerical part of duration and stores it as a nullable integer.
+
+Examples:
+- `90 min` → `90`
+- `2 Seasons` → `2`
+
+### Extracting duration units
+
+```python
+df_clean["duration_unit"] = df_clean["duration"].str.extract(r"([A-Za-z]+)")
+```
+
+**Purpose:** Extracts the text unit from duration.
+
+Examples:
+- `90 min` → `min`
+- `2 Seasons` → `Seasons`
+
+### Standardizing duration units
+
+```python
+df_clean["duration_unit"] = df_clean["duration_unit"].replace("Season", "Seasons")
+```
+
+**Purpose:** Makes the unit categories consistent.
+
+### Verifying duration cleaning
+
+```python
+df_clean[["duration", "duration_value", "duration_unit"]].head(10)
+```
+
+**Purpose:** Compares the original duration with the extracted number and unit.
+
+```python
+df_clean[["duration_value", "duration_unit"]].dtypes
+```
+
+**Purpose:** Checks the data types of the newly created columns.
+
+## 8. Data Type Correction
+
+| Code | Purpose | Where Used |
+|---|---|---|
+| `df_clean.dtypes` | Checks all column data types. | Data type audit |
+| `df_clean["year_added"].astype("Int64")` | Converts year_added into a nullable integer. | Data type correction |
+| `df_clean["month_added"].astype("Int64")` | Converts month_added into a nullable integer. | Data type correction |
+| `df_clean[["year_added", "month_added"]].dtypes` | Verifies the corrected data types. | Final validation |
+
+## 9. Exporting the Cleaned Dataset
+
+```python
+df_clean.to_csv("../output/netflix_titles_cleaned.csv", index=False)
+```
+
+**Purpose:** Exports the cleaned DataFrame into a CSV file in the output folder.
+
+- `to_csv()` saves the DataFrame as a CSV.
+- `index=False` prevents Pandas from saving the DataFrame index as an extra column.
+
+### Verifying file export
+
+```python
+import os
+
+os.path.exists("../output/netflix_titles_cleaned.csv")
+```
+
+**Purpose:** Checks whether the cleaned CSV file exists in the specified output folder.
+
+### Checking final dimensions
+
+```python
+df_clean.shape
+```
+
+**Purpose:** Confirms the final number of rows and columns.
+
+**Expected result:** `(8807, 16)`
+
+---
+
+## 10. Final Project Summary
+
+| Metric | Result |
+|---|---:|
+| Original records | 8,807 |
+| Original columns | 12 |
+| Final records | 8,807 |
+| Final columns | 16 |
+| Duplicate rows | 0 |
+| Duplicate show IDs | 0 |
+| Missing date_added values | 98 |
+| Missing duration_value values | 3 |
+
+**Final output file:** `netflix_titles_cleaned.csv`
+
+**Conclusion:** The project used Pandas operations for data inspection, missing-value treatment, duplicate validation, text standardization, date conversion, feature extraction, data-type correction, and CSV export. The resulting dataset is prepared for exploratory data analysis.
